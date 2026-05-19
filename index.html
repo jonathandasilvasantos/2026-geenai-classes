@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Questionário - Aula 1: Fundamentos de IA Generativa</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    margin: 0;
+    padding: 16px;
+    background: #f5f7fa;
+    color: #222;
+    line-height: 1.5;
+  }
+  .container {
+    max-width: 800px;
+    margin: 0 auto;
+  }
+  header {
+    text-align: center;
+    margin-bottom: 24px;
+  }
+  h1 {
+    font-size: 1.5rem;
+    margin: 0 0 8px;
+    color: #1a3a6c;
+  }
+  .subtitle {
+    color: #555;
+    font-size: 0.95rem;
+  }
+  .question {
+    background: #fff;
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    border-left: 4px solid #1a3a6c;
+  }
+  .question.correct { border-left-color: #2e8b57; }
+  .question.incorrect { border-left-color: #c0392b; }
+  .q-title {
+    font-weight: 600;
+    margin-bottom: 12px;
+    font-size: 1rem;
+  }
+  .q-number {
+    color: #1a3a6c;
+    margin-right: 6px;
+  }
+  .options { display: flex; flex-direction: column; gap: 8px; }
+  .option {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    background: #f9fafc;
+    border: 1px solid #e1e5ec;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+    font-size: 0.95rem;
+  }
+  .option:hover { background: #eef2f8; }
+  .option input { margin-top: 3px; flex-shrink: 0; }
+  .option.option-correct {
+    background: #e6f7ec;
+    border-color: #2e8b57;
+  }
+  .option.option-wrong {
+    background: #fdecea;
+    border-color: #c0392b;
+  }
+  .feedback {
+    margin-top: 10px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    display: none;
+  }
+  .feedback.show { display: block; }
+  .feedback.ok { background: #e6f7ec; color: #1d6c3d; }
+  .feedback.bad { background: #fdecea; color: #8a1f17; }
+  .actions {
+    position: sticky;
+    bottom: 0;
+    background: linear-gradient(180deg, rgba(245,247,250,0) 0%, #f5f7fa 30%);
+    padding: 16px 0 8px;
+    text-align: center;
+  }
+  button {
+    background: #1a3a6c;
+    color: #fff;
+    border: none;
+    padding: 14px 28px;
+    font-size: 1rem;
+    border-radius: 8px;
+    cursor: pointer;
+    width: 100%;
+    max-width: 320px;
+    font-weight: 600;
+  }
+  button:hover { background: #14305a; }
+  button.secondary { background: #6c757d; margin-top: 8px; }
+  button.secondary:hover { background: #545b62; }
+  .score {
+    background: #fff;
+    border-radius: 10px;
+    padding: 20px;
+    text-align: center;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    display: none;
+  }
+  .score.show { display: block; }
+  .score-value {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #1a3a6c;
+  }
+  @media (min-width: 600px) {
+    body { padding: 24px; }
+    h1 { font-size: 1.9rem; }
+    .question { padding: 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Aula 1 — Fundamentos de IA Generativa</h1>
+    <div class="subtitle">Questionário de compreensão • 20 questões de múltipla escolha</div>
+  </header>
+
+  <div id="score" class="score">
+    <div>Sua pontuação:</div>
+    <div class="score-value"><span id="score-correct">0</span> / 20</div>
+    <div id="score-msg"></div>
+  </div>
+
+  <form id="quiz"></form>
+
+  <div class="actions">
+    <button type="button" id="submit-btn">Enviar respostas</button>
+    <button type="button" id="reset-btn" class="secondary" style="display:none;">Refazer questionário</button>
+  </div>
+</div>
+
+<script>
+const questions = [
+  {
+    q: "Qual é a principal característica que distingue a IA Generativa da IA Clássica (discriminativa)?",
+    options: [
+      "A IA Generativa cria conteúdo novo, enquanto a IA Clássica classifica ou prevê com base em dados existentes.",
+      "A IA Generativa só funciona com imagens, enquanto a clássica trabalha apenas com texto.",
+      "A IA Generativa é sempre determinística, enquanto a clássica é estocástica.",
+      "A IA Clássica usa redes neurais e a Generativa não."
+    ],
+    correct: 0
+  },
+  {
+    q: "Os modelos de linguagem modernos (LLMs) são baseados principalmente em qual arquitetura?",
+    options: [
+      "Redes Convolucionais (CNNs)",
+      "Árvores de decisão",
+      "Transformers",
+      "Máquinas de Vetores de Suporte (SVMs)"
+    ],
+    correct: 2
+  },
+  {
+    q: "Quando dizemos que um LLM 'alucina', queremos dizer que ele:",
+    options: [
+      "Trava ou para de responder corretamente.",
+      "Produz informação plausível e bem escrita, porém falsa.",
+      "Recusa-se a responder por motivos éticos.",
+      "Gera respostas idênticas para qualquer pergunta."
+    ],
+    correct: 1
+  },
+  {
+    q: "A 'janela de contexto' de um LLM representa:",
+    options: [
+      "A quantidade de usuários simultâneos suportados.",
+      "A quantidade máxima de tokens que o modelo consegue considerar em uma única interação.",
+      "O tempo máximo de resposta do modelo.",
+      "O número de parâmetros do modelo."
+    ],
+    correct: 1
+  },
+  {
+    q: "Qual é a principal ideia por trás de RAG (Retrieval-Augmented Generation)?",
+    options: [
+      "Treinar o modelo novamente sempre que houver dados novos.",
+      "Buscar documentos relevantes em uma base externa e fornecê-los como contexto antes da geração da resposta.",
+      "Aumentar o número de parâmetros do modelo para reduzir alucinação.",
+      "Substituir o LLM por um motor de busca tradicional."
+    ],
+    correct: 1
+  },
+  {
+    q: "O que melhor descreve um 'agente' de IA, em contraste com um chatbot tradicional?",
+    options: [
+      "Um modelo de IA com voz humana.",
+      "Um sistema em que o LLM planeja passos, usa ferramentas e itera para atingir um objetivo.",
+      "Um chatbot com mais parâmetros.",
+      "Um modelo de IA treinado apenas com dados privados."
+    ],
+    correct: 1
+  },
+  {
+    q: "Por que LLMs tendem a alucinar?",
+    options: [
+      "Porque possuem acesso direto a uma base de fatos limitada.",
+      "Porque foram treinados para gerar texto fluente e plausível, não necessariamente verdadeiro.",
+      "Porque só conseguem responder com frases prontas memorizadas.",
+      "Porque sempre buscam informações em tempo real na internet."
+    ],
+    correct: 1
+  },
+  {
+    q: "O que é um 'token' no contexto de LLMs?",
+    options: [
+      "Uma chave de autenticação da API.",
+      "Um pedaço de palavra (ou palavra inteira) que o modelo processa como unidade básica.",
+      "Um parâmetro do modelo neural.",
+      "Uma resposta gerada pelo modelo."
+    ],
+    correct: 1
+  },
+  {
+    q: "Em IA, o termo 'modalidade' se refere a:",
+    options: [
+      "O modo de operação online ou offline do modelo.",
+      "Um tipo de dado processado pelo modelo, como texto, imagem, áudio ou vídeo.",
+      "A configuração de temperatura do modelo.",
+      "O modo de cobrança da API."
+    ],
+    correct: 1
+  },
+  {
+    q: "Para geração de imagens, qual tipo de modelo se tornou dominante nos últimos anos?",
+    options: [
+      "GANs (Generative Adversarial Networks)",
+      "Modelos de difusão (Diffusion Models)",
+      "Árvores de decisão",
+      "SVMs"
+    ],
+    correct: 1
+  },
+  {
+    q: "Qual destes NÃO é um benefício típico do uso de RAG?",
+    options: [
+      "Permitir que o modelo responda sobre dados atualizados ou privados.",
+      "Reduzir alucinações ao basear respostas em documentos reais.",
+      "Aumentar o número de parâmetros do modelo automaticamente.",
+      "Permitir rastrear a fonte das informações na resposta."
+    ],
+    correct: 2
+  },
+  {
+    q: "O fenômeno 'lost in the middle' em janelas de contexto longas significa que:",
+    options: [
+      "O modelo trava ao processar contextos muito longos.",
+      "Informações no meio do contexto tendem a receber menos atenção do que as do início e do fim.",
+      "Tokens no meio do contexto são automaticamente descartados.",
+      "Modelos não conseguem processar contextos maiores que 1.000 tokens."
+    ],
+    correct: 1
+  },
+  {
+    q: "Qual destas é uma boa prática para reduzir alucinações em LLMs?",
+    options: [
+      "Aumentar bastante a temperatura do modelo.",
+      "Usar RAG, pedir citações de fontes e validar respostas humanamente.",
+      "Confiar sempre na primeira resposta gerada.",
+      "Evitar dar qualquer contexto ao modelo."
+    ],
+    correct: 1
+  },
+  {
+    q: "Em um sistema RAG típico, o que é armazenado em um banco de dados vetorial?",
+    options: [
+      "Os parâmetros treinados do LLM.",
+      "Embeddings (vetores numéricos) que representam o significado semântico dos trechos de documentos.",
+      "As respostas geradas anteriormente pelo modelo.",
+      "Tokens brutos dos documentos sem nenhum processamento."
+    ],
+    correct: 1
+  },
+  {
+    q: "Qual destes é um risco importante de agentes de IA com acesso a ferramentas reais?",
+    options: [
+      "Eles só funcionam quando estão offline.",
+      "Erros podem se acumular ao longo dos passos e ações irreversíveis podem ser executadas sem supervisão.",
+      "Eles tornam-se incapazes de gerar texto.",
+      "Reduzem drasticamente o consumo de tokens."
+    ],
+    correct: 1
+  },
+  {
+    q: "Modelos multimodais são caracterizados por:",
+    options: [
+      "Aceitar e/ou produzir mais de um tipo de dado (ex: texto, imagem, áudio).",
+      "Funcionar em múltiplos idiomas apenas.",
+      "Rodar simultaneamente em vários servidores.",
+      "Ter múltiplas versões do mesmo modelo treinadas em paralelo."
+    ],
+    correct: 0
+  },
+  {
+    q: "Sobre o comportamento estatístico dos LLMs, é correto afirmar que:",
+    options: [
+      "Eles consultam uma base de fatos sempre que respondem.",
+      "Eles preveem o próximo token mais provável dado o contexto, baseando-se em padrões aprendidos no treinamento.",
+      "Eles geram respostas aleatórias sem nenhum padrão.",
+      "Eles armazenam textos do treinamento literalmente e os repetem."
+    ],
+    correct: 1
+  },
+  {
+    q: "Por que a janela de contexto não pode crescer indefinidamente sem custo?",
+    options: [
+      "Porque o disco rígido fica cheio.",
+      "Porque o custo computacional do mecanismo de atenção do Transformer cresce de forma não linear com o tamanho do contexto.",
+      "Porque o modelo precisa esquecer tokens antigos por motivos legais.",
+      "Porque tokens consomem energia elétrica diretamente."
+    ],
+    correct: 1
+  },
+  {
+    q: "O padrão ReAct (Reason + Act) em agentes descreve um ciclo de:",
+    options: [
+      "Reagir somente quando o usuário envia mensagens.",
+      "Pensar, agir (chamar ferramentas), observar resultados e ajustar até concluir o objetivo.",
+      "Reinstalar o modelo a cada nova tarefa.",
+      "Executar todas as ações simultaneamente sem planejar."
+    ],
+    correct: 1
+  },
+  {
+    q: "Qual destas afirmações sobre IA Generativa é a mais correta?",
+    options: [
+      "É uma tecnologia totalmente nova, sem relação com a IA tradicional.",
+      "É uma evolução de técnicas de aprendizado profundo, com foco em criar dados novos a partir de padrões aprendidos.",
+      "É apenas um buscador melhorado, sem capacidade de criação.",
+      "Substitui completamente a IA clássica em todas as aplicações."
+    ],
+    correct: 1
+  }
+];
+
+const form = document.getElementById('quiz');
+const submitBtn = document.getElementById('submit-btn');
+const resetBtn = document.getElementById('reset-btn');
+const scoreBox = document.getElementById('score');
+const scoreCorrect = document.getElementById('score-correct');
+const scoreMsg = document.getElementById('score-msg');
+
+function render() {
+  form.innerHTML = '';
+  questions.forEach((item, i) => {
+    const div = document.createElement('div');
+    div.className = 'question';
+    div.id = 'q-' + i;
+    let opts = '';
+    item.options.forEach((opt, j) => {
+      opts += `<label class="option" data-opt="${j}">
+        <input type="radio" name="q${i}" value="${j}">
+        <span>${opt}</span>
+      </label>`;
+    });
+    div.innerHTML = `
+      <div class="q-title"><span class="q-number">${i+1}.</span>${item.q}</div>
+      <div class="options">${opts}</div>
+      <div class="feedback" id="fb-${i}"></div>
+    `;
+    form.appendChild(div);
+  });
+}
+
+function grade() {
+  let correctCount = 0;
+  let firstUnanswered = -1;
+  questions.forEach((item, i) => {
+    const selected = form.querySelector(`input[name="q${i}"]:checked`);
+    if (!selected && firstUnanswered === -1) firstUnanswered = i;
+  });
+
+  if (firstUnanswered !== -1) {
+    const proceed = confirm(`Você não respondeu a questão ${firstUnanswered+1}. Deseja enviar mesmo assim?`);
+    if (!proceed) {
+      document.getElementById('q-' + firstUnanswered).scrollIntoView({behavior:'smooth', block:'center'});
+      return;
+    }
+  }
+
+  questions.forEach((item, i) => {
+    const qDiv = document.getElementById('q-' + i);
+    const fb = document.getElementById('fb-' + i);
+    const labels = qDiv.querySelectorAll('.option');
+    const selected = form.querySelector(`input[name="q${i}"]:checked`);
+    const selectedVal = selected ? parseInt(selected.value) : -1;
+
+    labels.forEach((lab, j) => {
+      lab.classList.remove('option-correct', 'option-wrong');
+      lab.querySelector('input').disabled = true;
+      if (j === item.correct) lab.classList.add('option-correct');
+      else if (j === selectedVal) lab.classList.add('option-wrong');
+    });
+
+    qDiv.classList.remove('correct', 'incorrect');
+    fb.classList.add('show');
+    fb.classList.remove('ok', 'bad');
+
+    if (selectedVal === item.correct) {
+      qDiv.classList.add('correct');
+      fb.classList.add('ok');
+      fb.textContent = '✓ Correto!';
+      correctCount++;
+    } else {
+      qDiv.classList.add('incorrect');
+      fb.classList.add('bad');
+      fb.textContent = selectedVal === -1
+        ? '✗ Não respondida. A alternativa correta está destacada em verde.'
+        : '✗ Incorreto. A alternativa correta está destacada em verde.';
+    }
+  });
+
+  scoreCorrect.textContent = correctCount;
+  const pct = Math.round((correctCount / questions.length) * 100);
+  let msg = '';
+  if (pct >= 90) msg = 'Excelente! Você dominou os conceitos. 🎉';
+  else if (pct >= 70) msg = 'Bom trabalho! Revise os pontos errados.';
+  else if (pct >= 50) msg = 'Você está no caminho — vale revisitar os tópicos.';
+  else msg = 'Recomendamos revisar o material da aula com calma.';
+  scoreMsg.textContent = `${pct}% de acerto. ${msg}`;
+  scoreBox.classList.add('show');
+  scoreBox.scrollIntoView({behavior:'smooth', block:'start'});
+
+  submitBtn.style.display = 'none';
+  resetBtn.style.display = 'inline-block';
+}
+
+function reset() {
+  scoreBox.classList.remove('show');
+  submitBtn.style.display = 'inline-block';
+  resetBtn.style.display = 'none';
+  render();
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+submitBtn.addEventListener('click', grade);
+resetBtn.addEventListener('click', reset);
+
+render();
+</script>
+</body>
+</html>
